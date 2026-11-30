@@ -81,6 +81,8 @@ hopes:
     chat-model: ${AI_CHAT_MODEL:gemini-3.1-flash-lite}
     # 임베딩은 로컬(DJL + PyTorch). embedding-model은 캐시 태그(모델 바뀌면 재임베딩), url은 DJL 모델 위치.
     embedding-model: ${AI_EMBEDDING_MODEL:intfloat/multilingual-e5-large}
+    embedding-provider: ${AI_EMBEDDING_PROVIDER:local}
+    embedding-dimensions: ${AI_EMBEDDING_DIMENSIONS:768}
     embedding-model-url: ${AI_EMBEDDING_MODEL_URL:djl://ai.djl.huggingface.pytorch/intfloat/multilingual-e5-large}
     embedding-batch-size: ${AI_EMBEDDING_BATCH_SIZE:4}
     chunks-path: ${AI_CHUNKS_PATH:classpath:data/gsm_guide_rag_chunks.jsonl}

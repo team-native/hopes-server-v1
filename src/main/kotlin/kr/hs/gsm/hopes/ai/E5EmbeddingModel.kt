@@ -7,6 +7,7 @@ import jakarta.annotation.PreDestroy
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 
 /**
  * multilingual-e5-large 로컬 임베딩 (DJL + PyTorch). 외부 API 호출 없이 서버 내에서 벡터를 만든다.
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service
  * DJL 캐시 디렉터리에 내려받아 재사용한다.
  */
 @Service
+@ConditionalOnProperty(name = ["hopes.ai.embedding-provider"], havingValue = "local", matchIfMissing = true)
 class E5EmbeddingModel(
     @Value("\${hopes.ai.embedding-model-url}") private val modelUrl: String,
     @Value("\${hopes.ai.embedding-batch-size:4}") private val batchSize: Int,
