@@ -28,7 +28,7 @@ class GeminiEmbeddingModelTest {
         }
         server.start()
         try {
-            val model = GeminiEmbeddingModel("test-key", "gemini-embedding-001", 3, 2, "http://127.0.0.1:${server.address.port}")
+            val model = GeminiEmbeddingModel("test-key", "gemini-embedding-001", 3, 2, "http://127.0.0.1:${server.address.port}", 0)
             val result = model.embed(listOf("1", "2", "3"), "RETRIEVAL_DOCUMENT")
             assertEquals(listOf(2, 1), calls.map { it["requests"].size() })
             assertEquals(3, result.size)
@@ -56,7 +56,7 @@ class GeminiEmbeddingModelTest {
         }
         server.start()
         try {
-            val model = GeminiEmbeddingModel("test", "gemini-embedding-001", 3, 2, "http://127.0.0.1:${server.address.port}")
+            val model = GeminiEmbeddingModel("test", "gemini-embedding-001", 3, 2, "http://127.0.0.1:${server.address.port}", 0)
             for (bad in listOf(
                 """{"embeddings":[{"values":[0,0,0]}]}""",
                 """{"embeddings":[{"values":[1,2]}]}""",

@@ -83,6 +83,7 @@ hopes:
     embedding-model: ${AI_EMBEDDING_MODEL:intfloat/multilingual-e5-large}
     embedding-provider: ${AI_EMBEDDING_PROVIDER:local}
     embedding-dimensions: ${AI_EMBEDDING_DIMENSIONS:768}
+    embedding-min-interval-ms: ${AI_EMBEDDING_MIN_INTERVAL_MS:750}
     embedding-model-url: ${AI_EMBEDDING_MODEL_URL:djl://ai.djl.huggingface.pytorch/intfloat/multilingual-e5-large}
     embedding-batch-size: ${AI_EMBEDDING_BATCH_SIZE:4}
     chunks-path: ${AI_CHUNKS_PATH:classpath:data/gsm_guide_rag_chunks.jsonl}
