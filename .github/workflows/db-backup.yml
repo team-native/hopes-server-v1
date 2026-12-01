@@ -34,7 +34,7 @@ jobs:
           install -d -m 700 ~/.ssh
           printf '%s\n' "$BACKUP_SSH_KEY" > ~/.ssh/hopes-backup
           chmod 600 ~/.ssh/hopes-backup
-          printf '%s\n' '[ssh.gsmsv.site]:21116 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKtHrHesrY9tuyv5TJdVoUK2JeBFPkFXN6PAnq7So51T' > ~/.ssh/known_hosts
+          printf '%s\n' '[ssh.gsmsv.site]:21110 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEM65AZl3IjfkftjwfRqrTtkfyDrddxsmMIhw9wNEReG' > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: 백업 수신 및 암호화
@@ -46,7 +46,7 @@ jobs:
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes \
-            -p 21116 \
+            -p 21110 \
             ubuntu@ssh.gsmsv.site > "$plain"
           test -s "$plain"
           gzip -t "$plain"
