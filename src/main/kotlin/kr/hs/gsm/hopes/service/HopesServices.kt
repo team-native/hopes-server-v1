@@ -17,6 +17,7 @@ import java.time.Instant
 import java.util.Locale
 import kr.hs.gsm.hopes.feature.AttachmentService
 import kr.hs.gsm.hopes.feature.CatalogService
+import kr.hs.gsm.hopes.feature.NotificationService
 import java.security.MessageDigest
 
 @Service
@@ -165,6 +166,7 @@ class UserService(
     private val conversations: ConversationRepository,
     private val messages: ChatMessageRepository,
     private val inquiries: InquiryRepository,
+    private val notifications: NotificationService,
 ) {
     fun requireUser(email: String): User = users.findByEmail(email)
         ?: throw ApiException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다")
@@ -177,6 +179,7 @@ class UserService(
     @Transactional
     fun update(email: String, request: MyPageUpdateRequest): UserResponse {
         val user = requireUser(email)
+        val previous = response(user)
         request.username?.trim()?.takeIf { it.isNotEmpty() }?.let {
             val blockedWords = listOf("관리자", "admin", "운영자")
             if (blockedWords.any { word -> it.contains(word, ignoreCase = true) }) {
@@ -189,7 +192,9 @@ class UserService(
         request.nickname?.let { user.nickname = it.trim() }
         request.profileInfo?.let { user.profileInfo = it.trim() }
         request.profileImage?.let { user.profileImage = it.trim().ifEmpty { null } }
-        return response(user)
+        val updated = response(user)
+        if (updated != previous) notifications.profileUpdated(user.id!!)
+        return updated
     }
 
     @Transactional
@@ -236,6 +241,7 @@ class ChatService(
     private val catalogs: CatalogService,
     private val navigation: kr.hs.gsm.hopes.feature.CampusNavigationService,
     private val objectMapper: com.fasterxml.jackson.databind.ObjectMapper,
+    private val notifications: NotificationService,
 ) {
     fun main(email: String, keyword: String?, page: Int, size: Int): MainResponse {
         val user = users.requireUser(email)
@@ -365,6 +371,7 @@ class ChatService(
             if (conversation.title == "새 대화") conversation.title = content.take(40)
             answer?.let {
                 messages.save(ChatMessage(conversation = conversation, role = MessageRole.ASSISTANT, content = it.take(12000), createdAt = Instant.now(), locationJson = location?.let(objectMapper::writeValueAsString)))
+                notifications.answerReceived(user.id!!, id)
             }
             conversation.updatedAt = Instant.now()
             conversations.save(conversation)

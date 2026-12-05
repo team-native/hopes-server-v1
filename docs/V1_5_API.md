@@ -218,3 +218,24 @@ Omitting it or sending null uses the authenticated account email for new inquiri
 - `PUT /api/chats/{chatId}/messages/{messageId}/like`로 저장하고 `DELETE`로 취소한다. 성공 시 204이며 재요청도 같은 결과를 유지한다.
 - 본인의 해당 대화에 있는 AI 답변만 평가할 수 있다. 다른 계정의 대화, 해당 대화에 없는 메시지, 사용자 질문은 404다.
 - 대화 조회와 메시지 전송 응답의 `messages[].likedByMe`로 상태를 복원한다. 이전 메시지와 사용자 질문의 기본값은 false다.
+
+### 앱 알림과 공지
+
+모든 API에 Bearer 토큰이 필요하다.
+
+| 메서드·경로 | 동작 |
+| --- | --- |
+| `GET /api/notifications?page=0&size=20` | 내 알림 최신순 조회. `items`, `page`, `size`, `hasNext` 반환. |
+| `GET /api/notifications/unread-count` | 내 안 읽은 알림 수를 `unreadCount`로 반환. |
+| `PATCH /api/notifications/{id}/read` | 내 알림을 읽음 처리. 이미 읽은 경우에도 204. |
+| `PATCH /api/notifications/read-all` | 내 알림을 모두 읽음 처리하고 204 반환. |
+| `DELETE /api/notifications/{id}` | 내 알림만 삭제하고 204 반환. |
+| `GET /api/announcements/{id}` | `id`, `category`, `title`, `body`, `publishedAt` 반환. |
+| `POST /api/admin/announcements` | 운영자 전용. `title`(120자), `body`(10,000자), 선택 `category`를 입력받아 공지 등록, 게시 시점의 회원에게 알림 생성, 공지 상세와 201 반환. |
+
+알림 항목은 `id`, `type`, `title`, `body`, `read`, `createdAt`, `chatId`, `announcementId`를 포함한다. 대상 ID가 없는 경우 null이다. 다른 계정 알림에 대한 읽음·삭제 요청은 404다.
+
+- `ANSWER`: 답변 저장 시 생성. `chatId`로 대화 이동.
+- `PROFILE`: 프로필 값이 바뀐 경우 생성. 앱 프로필 수정 화면으로 이동.
+- `ANNOUNCEMENT`(기본 공지), `ADMISSION`(입학 안내): 운영자가 게시할 때 생성. `announcementId`로 상세 이동.
+- 알림은 앱 목록에 제공되며 APNs 연동은 없다. 알림은 90일 후 정리되며, 공지 본문은 알림 삭제와 독립적으로 보관한다.
