@@ -84,6 +84,8 @@ class ChatMessage(
     var requestDigest: String? = null,
     @Column(columnDefinition = "TEXT") var locationJson: String? = null,
     @Column(nullable = false)
+    var likedByMe: Boolean = false,
+    @Column(nullable = false)
     var createdAt: Instant = Instant.now(),
 )
 

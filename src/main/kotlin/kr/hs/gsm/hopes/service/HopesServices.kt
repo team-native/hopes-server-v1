@@ -372,6 +372,15 @@ class ChatService(
         return withRoute(detail(conversation))
     }
 
+    @Transactional
+    fun setMessageLike(email: String, chatId: Long, messageId: Long, liked: Boolean) {
+        val conversation = requireConversation(users.requireUser(email), chatId)
+        val message = messages.findByIdAndConversationId(messageId, conversation.id!!)
+            ?.takeIf { it.role == MessageRole.ASSISTANT }
+            ?: throw ApiException(HttpStatus.NOT_FOUND, "평가할 답변을 찾을 수 없습니다")
+        message.likedByMe = liked
+    }
+
     private fun requireConversation(user: User, id: Long): Conversation =
         conversations.findByIdAndUserId(id, user.id!!)
             ?: throw ApiException(HttpStatus.NOT_FOUND, "지난 대화를 찾을 수 없습니다")
@@ -385,7 +394,11 @@ class ChatService(
             value.title,
             result.content.asReversed().map {
                 val files = attachments.forMessage(it.id!!)
-                MessageResponse(it.id!!, it.role, it.content, it.createdAt, files, if (files.isEmpty()) null else "COMPLETED", location = it.locationJson?.let(objectMapper::readTree))
+                MessageResponse(
+                    it.id!!, it.role, it.content, it.createdAt, files,
+                    if (files.isEmpty()) null else "COMPLETED",
+                    location = it.locationJson?.let(objectMapper::readTree), likedByMe = it.likedByMe,
+                )
             },
             page,
             size,

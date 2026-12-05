@@ -195,6 +195,18 @@ class MainController(
         return ResponseEntity.noContent().build()
     }
 
+    @PutMapping("/chats/{chatId}/messages/{messageId}/like")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "내 대화의 답변에 좋아요 저장")
+    fun like(authentication: Authentication, @PathVariable chatId: Long, @PathVariable messageId: Long) =
+        chats.setMessageLike(authentication.name, chatId, messageId, true)
+
+    @DeleteMapping("/chats/{chatId}/messages/{messageId}/like")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "내 대화의 답변 좋아요 취소")
+    fun unlike(authentication: Authentication, @PathVariable chatId: Long, @PathVariable messageId: Long) =
+        chats.setMessageLike(authentication.name, chatId, messageId, false)
+
     @PostMapping("/chats/{id}/messages")
     @Operation(
         summary = "메시지 전송 및 AI 답변 생성",

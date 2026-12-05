@@ -212,3 +212,9 @@ H2에서 V1~V9 적용과 전체 질문 중복·길이·카탈로그 참조·27�
 ```
 
 Omitting it or sending null uses the authenticated account email for new inquiries. Empty/blank or invalid addresses return 400. Existing inquiries retain null; their account email remains available through the inquiry owner. The response stays 202. This endpoint stores the inquiry only; it does not send an acknowledgment or an answer email. An operator reply workflow is not implemented.
+
+### 채팅 답변 좋아요
+
+- `PUT /api/chats/{chatId}/messages/{messageId}/like`로 저장하고 `DELETE`로 취소한다. 성공 시 204이며 재요청도 같은 결과를 유지한다.
+- 본인의 해당 대화에 있는 AI 답변만 평가할 수 있다. 다른 계정의 대화, 해당 대화에 없는 메시지, 사용자 질문은 404다.
+- 대화 조회와 메시지 전송 응답의 `messages[].likedByMe`로 상태를 복원한다. 이전 메시지와 사용자 질문의 기본값은 false다.

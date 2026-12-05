@@ -112,6 +112,7 @@ data class MessageResponse(
     val analysisStatus: String? = null,
     val contentFormat: String = if (role == MessageRole.ASSISTANT) "MARKDOWN" else "PLAIN_TEXT",
     val location: com.fasterxml.jackson.databind.JsonNode? = null,
+    val likedByMe: Boolean = false,
 )
 data class ChatResponse(
     val id: Long,

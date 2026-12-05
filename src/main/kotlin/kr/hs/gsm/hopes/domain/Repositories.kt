@@ -39,6 +39,9 @@ interface ConversationRepository : JpaRepository<Conversation, Long> {
 }
 
 interface ChatMessageRepository : JpaRepository<ChatMessage, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    fun findByIdAndConversationId(id: Long, conversationId: Long): ChatMessage?
+
     fun findByConversationIdAndClientRequestId(conversationId: Long, clientRequestId: String): ChatMessage?
     fun findAllByConversationIdOrderByCreatedAtAscIdAsc(conversationId: Long): List<ChatMessage>
     fun findAllByConversationIdOrderByCreatedAtDescIdDesc(conversationId: Long, pageable: Pageable): Slice<ChatMessage>
