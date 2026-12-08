@@ -1,10 +1,12 @@
 package kr.hs.gsm.hopes.ai
 
 import com.fasterxml.jackson.databind.JsonNode
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.MediaType
 import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.stereotype.Service
+import org.springframework.web.client.HttpServerErrorException
 import org.springframework.web.client.RestClient
 import java.util.Base64
 import org.springframework.context.annotation.Conditional
@@ -12,22 +14,27 @@ import org.springframework.context.annotation.Conditional
 /** Google Generative Language REST API 호출 담당 (답변 생성). 임베딩은 [EmbeddingModel]이 로컬에서 처리. */
 @Service
 @Conditional(GeminiFallbackCondition::class)
-class GeminiClient(
-    @Value("\${hopes.ai.gemini-api-key}") private val apiKey: String,
-    @Value("\${hopes.ai.chat-model}") private val chatModel: String,
-    // 답변은 저장 시 12000자로 잘리므로 그보다 길게 생성하면 비용·대기시간만 낭비된다. 생성 단계에서 상한.
-    @Value("\${hopes.ai.max-output-tokens:2048}") private val maxOutputTokens: Int = 2048,
+class GeminiClient internal constructor(
+    private val apiKey: String,
+    private val chatModel: String,
+    private val maxOutputTokens: Int,
+    private val rest: RestClient,
 ) : AiClient {
-    override val hasKey: Boolean get() = apiKey.isNotBlank() && chatModel.isNotBlank()
-
-    private val rest: RestClient = RestClient.builder()
+    @Autowired
+    constructor(
+        @Value("\${hopes.ai.gemini-api-key}") apiKey: String,
+        @Value("\${hopes.ai.chat-model}") chatModel: String,
+        @Value("\${hopes.ai.max-output-tokens:2048}") maxOutputTokens: Int = 2048,
+    ) : this(apiKey, chatModel, maxOutputTokens, RestClient.builder()
         .baseUrl("https://generativelanguage.googleapis.com/v1beta")
         .requestFactory(SimpleClientHttpRequestFactory().apply {
             setConnectTimeout(5_000)
             setReadTimeout(60_000)
         })
         .defaultHeader("x-goog-api-key", apiKey)
-        .build()
+        .build())
+
+    override val hasKey: Boolean get() = apiKey.isNotBlank() && chatModel.isNotBlank()
 
     /** 시스템 프롬프트 + 대화 턴(role: "user"|"model", text)으로 답변 텍스트를 생성한다. */
     override fun generate(systemPrompt: String, turns: List<Pair<String, String>>): String =
@@ -80,13 +87,26 @@ class GeminiClient(
                 "maxOutputTokens" to outputTokens,
             ),
         )
-        val response = rest.post()
+        fun request(): JsonNode = rest.post()
             .uri("/models/{model}:generateContent", chatModel)
             .contentType(MediaType.APPLICATION_JSON)
             .body(body)
             .retrieve()
             .body(JsonNode::class.java)
             ?: throw IllegalStateException("Gemini 응답이 비어 있습니다")
+
+        val response = try {
+            request()
+        } catch (_: HttpServerErrorException.ServiceUnavailable) {
+            // 일시적인 모델 과부하일 때만 재시도한다. 사용자 메시지는 답변 성공 후 저장된다.
+            try {
+                Thread.sleep(500)
+            } catch (interrupted: InterruptedException) {
+                Thread.currentThread().interrupt()
+                throw interrupted
+            }
+            request()
+        }
         val parts = response["candidates"]?.get(0)?.get("content")?.get("parts")
             ?: throw IllegalStateException("Gemini 응답에 후보가 없습니다: ${response.toString().take(300)}")
         val text = parts.mapNotNull { it["text"]?.asText() }.joinToString("")
